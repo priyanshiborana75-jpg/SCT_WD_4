@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced To-Do Web App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e1e2f, #111119);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .todo-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 550px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #00f2fe;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* Task Form */
+        .task-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"],
+        input[type="datetime-local"] {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"] {
+            flex: 1;
+        }
+
+        input[type="datetime-local"] {
+            width: 100%;
+        }
+
+        input:focus {
+            border-color: #00f2fe;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .btn-add {
+            background: #00f2fe;
+            color: #111119;
+        }
+
+        .btn-add:hover {
+            background: #00c8d4;
+        }
+
+        /* Task List Area */
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .task-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .task-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.2s;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+            background: rgba(0, 242, 254, 0.02);
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .task-title {
+            font-size: 1.05rem;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .task-datetime {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .btn-complete {
+            color: #4caf50;
+        }
+
+        .btn-edit {
+            color: #ff9800;
+        }
+
+        .btn-delete {
+            color: #f44336;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="todo-container">
+        <h1>To-Do List</h1>
+
+        <div class="task-form">
+            <div class="input-group">
+                <input type="text" id="taskInput" placeholder="Add a new task..." autocomplete="off">
+                <button class="btn btn-add" id="submitBtn" onclick="handleTaskSubmit()">Add Task</button>
+            </div>
+            <input type="datetime-local" id="dateTimeInput">
+        </div>
+
+        <ul class="task-list" id="taskList"></ul>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let editId = null;
+
+        const taskInput = document.getElementById('taskInput');
+        const dateTimeInput = document.getElementById('dateTimeInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const taskList = document.getElementById('taskList');
+
+        function saveToLocalStorage() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function renderTasks() {
+            taskList.innerHTML = '';
+
+            if (tasks.length === 0) {
+                taskList.innerHTML = `<li style="text-align:center; color:#aaa; font-size:0.9rem;">No tasks added yet!</li>`;
+                return;
+            }
+
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+
+                // Format Date-Time nicely
+                let formattedDateTime = '';
+                if (task.datetime) {
+                    const dateObj = new Date(task.datetime);
+                    formattedDateTime = dateObj.toLocaleString([], {
+                        dateStyle: 'short',
+                        timeStyle: 'short'
+                    });
+                }
+
+                li.innerHTML = `
+                    <div class="task-details">
+                        <span class="task-title">${task.text}</span>
+                        ${formattedDateTime ? `<span class="task-datetime">⏰ ${formattedDateTime}</span>` : ''}
+                    </div>
+                    <div class="task-actions">
+                        <button class="action-btn btn-complete" onclick="toggleComplete('${task.id}')" title="Mark Completed">✓</button>
+                        <button class="action-btn btn-edit" onclick="startEdit('${task.id}')" title="Edit Task">✎</button>
+                        <button class="action-btn btn-delete" onclick="deleteTask('${task.id}')" title="Delete Task">✕</button>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+        }
+
+        function handleTaskSubmit() {
+            const text = taskInput.value.trim();
+            const datetime = dateTimeInput.value;
+
+            if (!text) {
+                alert("Please fill in a task item description!");
+                return;
+            }
+
+            if (editId) {
+                // Edit existing task
+                tasks = tasks.map(task => {
+                    if (task.id === editId) {
+                        return {
+                            ...task,
+                            text,
+                            datetime
+                        };
+                    }
+                    return task;
+                });
+                editId = null;
+                submitBtn.innerText = "Add Task";
+                submitBtn.className = "btn btn-add";
+            } else {
+                // Add new task
+                const newTask = {
+                    id: Date.now().toString(),
+                    text,
+                    datetime,
+                    completed: false
+                };
+                tasks.push(newTask);
+            }
+
+            // Reset inputs & refresh UI
+            taskInput.value = '';
+            dateTimeInput.value = '';
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        function toggleComplete(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return {
+                        ...task,
+                        completed: !task.completed
+                    };
+                }
+                return task;
+            });
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        function startEdit(id) {
+            const taskToEdit = tasks.find(task => task.id === id);
+            if (!taskToEdit) return;
+
+            taskInput.value = taskToEdit.text;
+            dateTimeInput.value = taskToEdit.datetime || '';
+
+            editId = id;
+            submitBtn.innerText = "Update";
+            submitBtn.style.background = "#ff9800";
+            submitBtn.style.color = "#fff";
+            taskInput.focus();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        // Initialize display
+        renderTasks();
+    </script>
+</body>
+
+</html>
